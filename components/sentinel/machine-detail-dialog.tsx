@@ -2,33 +2,61 @@
 
 import { Flame, Power, PowerOff, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+
 import { MACHINE_COLORS, SENSOR_META, THRESHOLDS } from '@/lib/sentinel/config'
 import type { MachineId } from '@/lib/sentinel/types'
 import { cn } from '@/lib/utils'
+
 import { SENSOR_ICONS, sensorFill, sensorLevel } from './machine-cards'
 import { MACHINE_ICONS, STATUS_META, StatusBadge } from './primitives'
 import { useSimulation } from './simulation-provider'
 
-const LEVEL_TEXT = { normal: 'text-foreground', warning: 'text-warning', critical: 'text-danger' }
+const LEVEL_TEXT = {
+  normal: 'text-foreground',
+  warning: 'text-warning',
+  critical: 'text-danger',
+}
 
-export function MachineDetailDialog({ machineId, onClose }: { machineId: MachineId | null; onClose: () => void }) {
+export function MachineDetailDialog({
+  machineId,
+  onClose,
+}: {
+  machineId: MachineId | null
+  onClose: () => void
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   const { state, actions } = useSimulation()
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
+
     if (machineId && !dialog.open) dialog.showModal()
     if (!machineId && dialog.open) dialog.close()
   }, [machineId])
 
   const machine = machineId ? state.machines[machineId] : null
   const Icon = machine ? MACHINE_ICONS[machine.kind] : null
+
   const history = machineId
-    ? state.history.temperature.map((p) => ({ time: p.time, value: p[machineId] }))
+    ? state.history.temperature.map((p) => ({
+        time: p.time,
+        value: p[machineId],
+      }))
     : []
-  const incidents = machineId ? state.incidents.filter((i) => i.machineId === machineId) : []
+
+  const incidents = machineId
+    ? state.incidents.filter((i) => i.machineId === machineId)
+    : []
 
   return (
     <dialog
@@ -49,20 +77,33 @@ export function MachineDetailDialog({ machineId, onClose }: { machineId: Machine
                   STATUS_META[machine.status].bg,
                 )}
               >
-                <Icon className={cn('size-6', STATUS_META[machine.status].text)} aria-hidden />
+                <Icon
+                  className={cn('size-6', STATUS_META[machine.status].text)}
+                  aria-hidden
+                />
               </span>
+
               <div>
-                <p className="font-mono text-[11px] tracking-[0.2em] text-primary">{machine.id}</p>
-                <h2 id="machine-dialog-title" className="text-lg font-semibold">
+                <p className="font-mono text-[11px] tracking-[0.2em] text-primary">
+                  {machine.id}
+                </p>
+
+                <h2
+                  id="machine-dialog-title"
+                  className="text-lg font-semibold"
+                >
                   {machine.name}
                 </h2>
+
                 <p className="font-mono text-[11px] text-muted-foreground">
                   {machine.zone} · {machine.model} · {machine.ratedPower}
                 </p>
               </div>
             </div>
+
             <div className="flex items-center gap-3">
               <StatusBadge status={machine.status} />
+
               <button
                 type="button"
                 onClick={onClose}
@@ -77,55 +118,132 @@ export function MachineDetailDialog({ machineId, onClose }: { machineId: Machine
           <div className="grid gap-6 p-6 lg:grid-cols-[1fr_280px]">
             <div className="flex flex-col gap-6">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(['temperature', 'vibration', 'current', 'gas'] as const).map((key) => {
-                  const SIcon = SENSOR_ICONS[key]
-                  const level = machine.isolated ? 'normal' : sensorLevel(machine, key)
-                  return (
-                    <div key={key} className="rounded-lg border border-border bg-background/50 p-3">
-                      <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                        <SIcon className="size-3.5" aria-hidden /> {SENSOR_META[key].label}
-                      </p>
-                      <p className={cn('mt-2 font-mono text-2xl tabular-nums', LEVEL_TEXT[level])}>
-                        {key === 'vibration' ? machine.readings[key].toFixed(2) : machine.readings[key].toFixed(1)}
-                      </p>
-                      <p className="font-mono text-[10px] text-muted-foreground">
-                        {SENSOR_META[key].unit} · baseline {machine.baseline[key]}
-                      </p>
-                      <div className="mt-2 h-1 rounded-full bg-muted" aria-hidden>
-                        <div
+                {(['temperature', 'vibration', 'current', 'gas'] as const).map(
+                  (key) => {
+                    const SIcon = SENSOR_ICONS[key]
+                    const level = machine.isolated
+                      ? 'normal'
+                      : sensorLevel(machine, key)
+
+                    return (
+                      <div
+                        key={key}
+                        className="rounded-lg border border-border bg-background/50 p-3"
+                      >
+                        <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                          <SIcon className="size-3.5" aria-hidden />
+                          {SENSOR_META[key].label}
+                        </p>
+
+                        <p
                           className={cn(
-                            'h-full rounded-full transition-all',
-                            level === 'critical' ? 'bg-danger' : level === 'warning' ? 'bg-warning' : 'bg-primary',
+                            'mt-2 font-mono text-2xl tabular-nums',
+                            LEVEL_TEXT[level],
                           )}
-                          style={{ width: `${sensorFill(machine, key)}%` }}
-                        />
+                        >
+                          {key === 'vibration'
+                            ? machine.readings[key].toFixed(2)
+                            : machine.readings[key].toFixed(1)}
+                        </p>
+
+                        <p className="font-mono text-[10px] text-muted-foreground">
+                          {SENSOR_META[key].unit} · baseline{' '}
+                          {machine.baseline[key]}
+                        </p>
+
+                        <div
+                          className="mt-2 h-1 rounded-full bg-muted"
+                          aria-hidden
+                        >
+                          <div
+                            className={cn(
+                              'h-full rounded-full transition-all',
+                              level === 'critical'
+                                ? 'bg-danger'
+                                : level === 'warning'
+                                  ? 'bg-warning'
+                                  : 'bg-primary',
+                            )}
+                            style={{
+                              width: `${sensorFill(machine, key)}%`,
+                            }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  },
+                )}
               </div>
 
               <div className="rounded-lg border border-border bg-background/50 p-4">
                 <p className="mb-3 font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
                   TEMPERATURE TREND · LAST {history.length} SAMPLES
                 </p>
+
                 <div className="h-48">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={history} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+                    <AreaChart
+                      data={history}
+                      margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
+                    >
                       <defs>
-                        <linearGradient id="detailFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={MACHINE_COLORS[machine.id]} stopOpacity={0.35} />
-                          <stop offset="100%" stopColor={MACHINE_COLORS[machine.id]} stopOpacity={0} />
+                        <linearGradient
+                          id="detailFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor={MACHINE_COLORS[machine.id]}
+                            stopOpacity={0.35}
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor={MACHINE_COLORS[machine.id]}
+                            stopOpacity={0}
+                          />
                         </linearGradient>
                       </defs>
-                      <XAxis dataKey="time" tick={{ fill: '#7f90a6', fontSize: 10 }} tickLine={false} axisLine={false} minTickGap={40} />
-                      <YAxis tick={{ fill: '#7f90a6', fontSize: 10 }} tickLine={false} axisLine={false} domain={[20, 'auto']} />
+
+                      <XAxis
+                        dataKey="time"
+                        tick={{ fill: '#7f90a6', fontSize: 10 }}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={40}
+                      />
+
+                      <YAxis
+                        tick={{ fill: '#7f90a6', fontSize: 10 }}
+                        tickLine={false}
+                        axisLine={false}
+                        domain={[20, 'auto']}
+                      />
+
                       <Tooltip
-                        contentStyle={{ background: '#0d1520', border: '1px solid rgba(34,211,238,0.2)', borderRadius: 8, fontSize: 12 }}
+                        contentStyle={{
+                          background: '#0d1520',
+                          border: '1px solid rgba(34,211,238,0.2)',
+                          borderRadius: 8,
+                          fontSize: 12,
+                        }}
                         labelStyle={{ color: '#7f90a6' }}
                       />
-                      <ReferenceLine y={THRESHOLDS.temperature.warning} stroke="#f59e0b" strokeDasharray="4 4" />
-                      <ReferenceLine y={THRESHOLDS.temperature.critical} stroke="#ef4444" strokeDasharray="4 4" />
+
+                      <ReferenceLine
+                        y={THRESHOLDS.temperature.warning}
+                        stroke="#f59e0b"
+                        strokeDasharray="4 4"
+                      />
+
+                      <ReferenceLine
+                        y={THRESHOLDS.temperature.critical}
+                        stroke="#ef4444"
+                        strokeDasharray="4 4"
+                      />
+
                       <Area
                         type="monotone"
                         dataKey="value"
@@ -143,17 +261,21 @@ export function MachineDetailDialog({ machineId, onClose }: { machineId: Machine
 
             <aside className="flex flex-col gap-4">
               <div className="rounded-lg border border-border bg-background/50 p-4">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">CONTROLS</p>
+                <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
+                  CONTROLS
+                </p>
+
                 <div className="mt-3 flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => actions.injectFault(machine.id)}
+                    onClick={() => actions.injectFault(machine.id, 'overheat')}
                     disabled={machine.isolated || !!machine.fault}
                     className="inline-flex items-center justify-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning transition-colors hover:bg-warning/20 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Flame className="size-4" aria-hidden />
                     {machine.fault ? 'Overheat Active' : 'Inject Overheat'}
                   </button>
+
                   {machine.isolated ? (
                     <button
                       type="button"
@@ -179,33 +301,64 @@ export function MachineDetailDialog({ machineId, onClose }: { machineId: Machine
 
               <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-background/50 p-4 text-xs">
                 <div>
-                  <dt className="font-mono text-[10px] text-muted-foreground">RATED CURRENT</dt>
-                  <dd className="mt-0.5 font-mono">{machine.ratedCurrent} A</dd>
+                  <dt className="font-mono text-[10px] text-muted-foreground">
+                    RATED CURRENT
+                  </dt>
+                  <dd className="mt-0.5 font-mono">
+                    {machine.ratedCurrent} A
+                  </dd>
                 </div>
+
                 <div>
-                  <dt className="font-mono text-[10px] text-muted-foreground">TEMP LIMIT</dt>
-                  <dd className="mt-0.5 font-mono">{THRESHOLDS.temperature.critical} °C</dd>
+                  <dt className="font-mono text-[10px] text-muted-foreground">
+                    TEMP LIMIT
+                  </dt>
+                  <dd className="mt-0.5 font-mono">
+                    {THRESHOLDS.temperature.critical} °C
+                  </dd>
                 </div>
+
                 <div>
-                  <dt className="font-mono text-[10px] text-muted-foreground">VIB LIMIT</dt>
-                  <dd className="mt-0.5 font-mono">{THRESHOLDS.vibration.critical} mm/s</dd>
+                  <dt className="font-mono text-[10px] text-muted-foreground">
+                    VIB LIMIT
+                  </dt>
+                  <dd className="mt-0.5 font-mono">
+                    {THRESHOLDS.vibration.critical} mm/s
+                  </dd>
                 </div>
+
                 <div>
-                  <dt className="font-mono text-[10px] text-muted-foreground">GAS LIMIT</dt>
-                  <dd className="mt-0.5 font-mono">{THRESHOLDS.gas.critical} ppm</dd>
+                  <dt className="font-mono text-[10px] text-muted-foreground">
+                    GAS LIMIT
+                  </dt>
+                  <dd className="mt-0.5 font-mono">
+                    {THRESHOLDS.gas.critical} ppm
+                  </dd>
                 </div>
               </dl>
 
               <div className="rounded-lg border border-border bg-background/50 p-4">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">INCIDENT HISTORY</p>
+                <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
+                  INCIDENT HISTORY
+                </p>
+
                 {incidents.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">No incidents recorded for this asset.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    No incidents recorded for this asset.
+                  </p>
                 ) : (
                   <ul className="mt-2 flex flex-col gap-2">
                     {incidents.slice(0, 4).map((i) => (
-                      <li key={i.id} className="flex items-center justify-between text-xs">
-                        <span className="font-mono text-primary">{i.id}</span>
-                        <span className="text-muted-foreground">{i.verification}</span>
+                      <li
+                        key={i.id}
+                        className="flex items-center justify-between text-xs"
+                      >
+                        <span className="font-mono text-primary">
+                          {i.id}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {i.verification}
+                        </span>
                       </li>
                     ))}
                   </ul>

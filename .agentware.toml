@@ -1,0 +1,27 @@
+# SENTINEL AI — Agentware Hackathon Configuration
+# Project metadata for the hackathon submission.
+
+[project]
+name = "SENTINEL AI"
+version = "1.0.0"
+description = "Autonomous industrial fault detection, diagnosis, and simulated response agent."
+track = "T6"
+type = "autonomous-agent"
+
+[agent]
+name = "SENTINEL"
+workflow = ["trigger", "plan", "act", "check", "report"]
+execution_mode = "simulation"
+decision_engine = "deterministic-rule-based"
+
+[safety]
+emergency_stop = true
+kill_switch = true
+manual_approval = true
+audit_log = true
+real_world_actions = false
+
+[simulation]
+enabled = true
+machines = ["motor", "pump", "compressor", "conveyor"]
+faults = ["overheat", "imbalance", "gas_leak", "electrical_overload"]
